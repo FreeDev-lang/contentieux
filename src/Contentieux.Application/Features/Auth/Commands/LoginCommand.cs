@@ -1,0 +1,10 @@
+using Contentieux.Application.Features.Auth.Dtos;
+using MediatR;
+
+namespace Contentieux.Application.Features.Auth.Commands;
+
+public class LoginCommand : IRequest<LoginResponse>
+{
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}

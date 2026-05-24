@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - CONNECTION_STRING=Host=db;Port=5432;Database=contentieux_db;Username=contentieux_user;Password=${DB_PASSWORD:-contentieux_pass}
+      - JWT_KEY=${JWT_KEY:-YourSuperSecretKeyForMARW-Contentieux-2025-MustBe32CharsMin!!}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - Database__ApplyMigrationsOnStartup=true
+    volumes:
+      - uploads:/var/app/uploads
+      - backups:/var/app/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: contentieux_db
+      POSTGRES_USER: contentieux_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-contentieux_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contentieux_user -d contentieux_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:
+  backups:

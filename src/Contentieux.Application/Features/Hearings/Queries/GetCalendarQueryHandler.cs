@@ -1,0 +1,42 @@
+using Contentieux.Application.Common;
+using Contentieux.Application.Features.Hearings.Dtos;
+using Contentieux.Domain.Interfaces;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Contentieux.Application.Features.Hearings.Queries;
+
+public class GetCalendarQueryHandler : IRequestHandler<GetCalendarQuery, List<CalendarEventDto>>
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentUserService _currentUserService;
+
+    public GetCalendarQueryHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUserService)
+    {
+        _unitOfWork = unitOfWork;
+        _currentUserService = currentUserService;
+    }
+
+    public async Task<List<CalendarEventDto>> Handle(GetCalendarQuery request, CancellationToken cancellationToken)
+    {
+        var directionId = TenantAccess.GetDirectionFilter(_currentUserService, null);
+
+        var query = _unitOfWork.Hearings
+            .Query()
+            .AsNoTracking()
+            .Include(h => h.Case)
+                .ThenInclude(c => c.Court)
+            .Where(h => h.HearingDate >= request.From && h.HearingDate <= request.To);
+
+        if (directionId.HasValue)
+        {
+            query = query.Where(h => h.Case.DirectionId == directionId.Value);
+        }
+
+        var hearings = await query
+            .OrderBy(h => h.HearingDate)
+            .ToListAsync(cancellationToken);
+
+        return hearings.Select(HearingMapper.ToCalendarEventDto).ToList();
+    }
+}
