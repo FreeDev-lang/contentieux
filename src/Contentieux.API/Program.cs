@@ -13,6 +13,12 @@ using Microsoft.OpenApi;
 using Serilog;
 using System.Text;
 
+// Accept DateTime values of any Kind when writing to timestamptz columns.
+// Date-only inputs from the client (filing dates, payment dates, calendar
+// bounds) bind as Kind=Unspecified, which Npgsql otherwise rejects. This is a
+// pragmatic, app-wide guard for those inputs.
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var isTesting = string.Equals(
     Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
     "Testing",

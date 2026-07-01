@@ -21,12 +21,18 @@ public class GetCalendarQueryHandler : IRequestHandler<GetCalendarQuery, List<Ca
     {
         var directionId = TenantAccess.GetDirectionFilter(_currentUserService, null);
 
+        // Query params bind from the URL as Kind=Unspecified, which Npgsql
+        // refuses to compare against a timestamptz column. Treat the supplied
+        // calendar bounds as UTC.
+        var from = DateTime.SpecifyKind(request.From, DateTimeKind.Utc);
+        var to = DateTime.SpecifyKind(request.To, DateTimeKind.Utc);
+
         var query = _unitOfWork.Hearings
             .Query()
             .AsNoTracking()
             .Include(h => h.Case)
                 .ThenInclude(c => c.Court)
-            .Where(h => h.HearingDate >= request.From && h.HearingDate <= request.To);
+            .Where(h => h.HearingDate >= from && h.HearingDate <= to);
 
         if (directionId.HasValue)
         {

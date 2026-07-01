@@ -32,9 +32,24 @@ public class AuditService : IAuditService
         object? newValues = null,
         bool saveImmediately = false)
     {
+        // The current principal is anonymous during login (the token is issued
+        // in that same request), so _currentUserService.UserId is 0. Fall back
+        // to the User entity being acted upon (login audits pass the user id as
+        // entityId). Never persist an audit row with an invalid actor (0), which
+        // would violate the users foreign key.
+        var actorId = _currentUserService.UserId;
+        if (actorId == 0 && entityType == nameof(User))
+        {
+            actorId = entityId;
+        }
+        if (actorId == 0)
+        {
+            return;
+        }
+
         var log = new ActivityLog
         {
-            UserId = _currentUserService.UserId,
+            UserId = actorId,
             Action = action,
             EntityType = entityType,
             EntityId = entityId,

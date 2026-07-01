@@ -16,6 +16,7 @@ public static class DataSeeder
         await SeedDeadlineSettingsAsync(context);
         await SeedDirectionAsync(context);
         await SeedAdminUserAsync(context, adminPassword);
+        await DemoDataSeeder.SeedAsync(context);
     }
 
     private static async Task SeedRolesAsync(ContentieuxDbContext context)
